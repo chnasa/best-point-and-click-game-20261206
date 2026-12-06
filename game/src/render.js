@@ -114,16 +114,23 @@ export function createRenderer(canvas) {
       context.quadraticCurveTo(b.x, b.y - 6, b.x + 8, b.y);
       context.stroke();
     }
-    // Sea.
-    const sg = context.createLinearGradient(0, 300, 0, 420);
+    // Sea. The tide is VISIBLE, not just a counter: the surface rises 12 px
+    // per tide mark and the waterline creeps 8 px per mark down the sand
+    // towards the pier — purely a function of state.tide (0..5), so every
+    // shot at a different tide looks different. tide 0: surface y312,
+    // waterline y420; tide 2: y288 / y436; tide 3: y276 / y444.
+    const tide = Math.max(0, Math.min(TIDE.max, state.tide));
+    const seaTop = 312 - tide * 12;
+    const seaBottom = 420 + tide * 8;
+    const sg = context.createLinearGradient(0, seaTop, 0, seaBottom);
     sg.addColorStop(0, PALETTE.sea);
     sg.addColorStop(1, PALETTE.seaDeep);
     context.fillStyle = sg;
-    context.fillRect(0, 300, FIELD.width, 120);
+    context.fillRect(0, seaTop, FIELD.width, seaBottom - seaTop);
     context.strokeStyle = 'rgba(255,255,255,0.75)';
     context.lineWidth = 3;
     for (let i = 0; i < 6; i += 1) {
-      const y = 322 + i * 16;
+      const y = seaTop + 14 + i * ((seaBottom - seaTop - 28) / 5);
       context.beginPath();
       for (let x = 20; x < 1260; x += 40) {
         const yy = y + Math.sin((x + i * 90) / 60) * 4;
@@ -131,19 +138,59 @@ export function createRenderer(canvas) {
       }
       context.stroke();
     }
+    // Bright surface line + foam where the water meets the sand.
+    context.strokeStyle = 'rgba(255,255,255,0.9)';
+    context.lineWidth = 3;
+    context.beginPath();
+    for (let x = 0; x <= 1280; x += 20) {
+      const yy = seaTop + Math.sin(x / 55) * 2;
+      if (x === 0) context.moveTo(x, yy); else context.lineTo(x, yy);
+    }
+    context.stroke();
+    context.strokeStyle = 'rgba(255,255,255,0.85)';
+    context.lineWidth = 4;
+    context.beginPath();
+    for (let x = 0; x <= 1280; x += 20) {
+      const yy = seaBottom + Math.sin((x + 40) / 45) * 3;
+      if (x === 0) context.moveTo(x, yy); else context.lineTo(x, yy);
+    }
+    context.stroke();
     // Sand.
     context.fillStyle = PALETTE.sand;
-    context.fillRect(0, 420, FIELD.width, 136);
+    context.fillRect(0, seaBottom, FIELD.width, 556 - seaBottom);
     context.fillStyle = PALETTE.sandDark;
     for (let i = 0; i < 40; i += 1) {
       const x = (i * 173) % 1240 + 20;
-      const y = 432 + ((i * 97) % 110);
+      const y = seaBottom + 12 + ((i * 97) % (556 - seaBottom - 24));
       context.fillRect(x, y, 5, 3);
     }
     // Village houses, left background.
     drawHouse(60, 388, 90, 62, PALETTE.houseA);
     drawHouse(300, 396, 76, 54, PALETTE.houseB);
     drawHouse(820, 392, 84, 58, PALETTE.houseC);
+    drawTideGauge(tide, seaBottom);
+  }
+
+  // Tide gauge post at the far right of the beach (x1232, clear of every
+  // hotspot label, character and card): one tick per mark 0..5, the tick the
+  // water surface touches IS the current tide — the current mark is red.
+  function drawTideGauge(tide, seaBottom) {
+    context.fillStyle = PALETTE.woodDark;
+    context.fillRect(1232, 240, 10, seaBottom - 240);
+    context.fillStyle = PALETTE.wood;
+    context.fillRect(1226, 236, 22, 8);
+    text('TIDE', 1237, 230, 11, PALETTE.text, 'center', true);
+    for (let m = 0; m <= TIDE.max; m += 1) {
+      const y = 312 - m * 12;
+      const current = m === tide;
+      context.strokeStyle = current ? PALETTE.accent : PALETTE.hudBorder;
+      context.lineWidth = current ? 4 : 2;
+      context.beginPath();
+      context.moveTo(current ? 1220 : 1224, y);
+      context.lineTo(1244, y);
+      context.stroke();
+      text(String(m), 1216, y + 4, 12, current ? PALETTE.accent : PALETTE.text, 'right', true);
+    }
   }
 
   function drawHouse(x, y, w, h, color) {
@@ -171,7 +218,11 @@ export function createRenderer(canvas) {
     for (const x of [350, 450, 550, 610]) context.fillRect(x, 486, 10, 30);
   }
 
-  function drawBoat() {
+  function drawBoat(state) {
+    // The boat rides the tide: 5 px higher per mark, purely from state.tide.
+    const lift = -Math.max(0, Math.min(TIDE.max, state.tide)) * 5;
+    context.save();
+    context.translate(0, lift);
     context.fillStyle = '#e76f51';
     context.beginPath();
     context.moveTo(640, 420);
@@ -189,6 +240,7 @@ export function createRenderer(canvas) {
     context.lineTo(762, 412);
     context.closePath();
     context.fill();
+    context.restore();
   }
 
   function drawShed(open) {
@@ -560,7 +612,7 @@ export function createRenderer(canvas) {
   function drawField(state, hover) {
     drawSkySeaSand(state);
     drawPier();
-    drawBoat();
+    drawBoat(state);
     drawShed(state.flags.shedOpen);
     drawChest(state.flags.hasLure && !state.flags.lureGiven);
     drawBoard();

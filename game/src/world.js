@@ -155,6 +155,7 @@ export function createWorld(random) {
     state.tide += 1;
     if (state.tide >= TIDE.flood) {
       state.ending = { name: 'THE TIDE TOOK THE PIER', cause: 'You turned the clock past the safe mark — the flood tide swamped the pier before the lamp was lit.', score: 0 };
+      state.score = 0; // HUD must agree with the ending panel (SCORE 0), not the partial pre-flood score.
       state.screen = 'end';
       say('Tidekeeper', 'The tide took the pier. The cargo ship turned back in the dark.');
       return;
