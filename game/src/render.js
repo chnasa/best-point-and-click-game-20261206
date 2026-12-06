@@ -516,7 +516,7 @@ export function createRenderer(canvas) {
   const ENDINGS_LEDGER = [
     { name: 'ON TIME', note: 'the ship came safely home' },
     { name: 'LATE BUT SAFE', note: 'the ship waited, then came in' },
-    { name: 'THE TIDE TOOK THE PIER', note: 'the flood swamped the pier' },
+    { name: 'TOO LATE', note: 'the ship had already turned back' },
   ];
 
   function drawEnd(state) {
@@ -535,7 +535,8 @@ export function createRenderer(canvas) {
       context.fillStyle = PALETTE.hudBorder;
       context.fillRect(340, dividerY, 600, 2);
       const headerY = dividerY + 26;
-      text(`ENDINGS — ${e ? 1 : 0} OF 3`, 640, headerY, 14, PALETTE.muted, 'center', true);
+      const inLedger = ENDINGS_LEDGER.some(row => row.name === e.name);
+      text(`ENDINGS — ${inLedger ? 1 : 0} OF 3`, 640, headerY, 14, PALETTE.muted, 'center', true);
       ENDINGS_LEDGER.forEach((row, i) => {
         const y = headerY + 26 + i * 22;
         if (e.name === row.name) text(`✓ ${i + 1} · ${row.name} — ${row.note}`, 640, y, 16, PALETTE.ok, 'center', true);
