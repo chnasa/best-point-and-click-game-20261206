@@ -370,9 +370,10 @@ export function createRenderer(canvas) {
     });
     text('Mara', m.x, m.y - 72, 14, PALETTE.text, 'center', true);
     if (state.bubbleT > 0 && state.bubble) {
+      // Raised 6px so the pill clears Mara's own name label below it.
       const w = context.measureText(state.bubble).width + 24;
-      pill(m.x - w / 2, m.y - 108, w + 20, 26, '#fffdf5', PALETTE.hudBorder);
-      text(state.bubble, m.x, m.y - 90, 15, PALETTE.text, 'center', true);
+      pill(m.x - w / 2, m.y - 114, w + 20, 26, '#fffdf5', PALETTE.hudBorder);
+      text(state.bubble, m.x, m.y - 96, 15, PALETTE.text, 'center', true);
     }
   }
 
@@ -474,6 +475,11 @@ export function createRenderer(canvas) {
           context.stroke();
         }
         text(item.name, x + 36, INV_SLOTS.y + 32, 16, PALETTE.text, 'left', true);
+      } else if ((item.id === 'oil' && state.flags.oilPoured) || (item.id === 'wick' && state.flags.wickFitted)) {
+        // Spent on the lamp: say so honestly instead of EMPTY, so a screenshot
+        // taken after the puzzle still shows where the tools went.
+        text(item.name, x + INV_SLOTS.w / 2, INV_SLOTS.y + 22, 15, PALETTE.muted, 'center', true);
+        text('IN THE LAMP', x + INV_SLOTS.w / 2, INV_SLOTS.y + 41, 12, PALETTE.muted, 'center', true);
       } else {
         text('EMPTY', x + INV_SLOTS.w / 2, INV_SLOTS.y + 32, 16, PALETTE.muted, 'center', true);
       }
@@ -491,33 +497,55 @@ export function createRenderer(canvas) {
   }
 
   function drawTitle(state) {
+    // Compact card high in the sky: it must not cover Mara, Bram, or any hotspot
+    // label — every label sits at y >= 260 or x >= 940, clear of this card.
     context.fillStyle = 'rgba(29,53,87,0.18)';
     context.fillRect(0, 46, FIELD.width, 510);
-    pill(380, 90, 520, 240, 'rgba(255,253,245,0.97)', PALETTE.hudBorder);
-    text('TIDEKEEPER', 640, 150, 44, PALETTE.text, 'center', true);
-    text('Relight the Lighthouse', 640, 184, 22, PALETTE.accent, 'center', true);
-    text('Click to walk, click a hotspot to use it —', 640, 222, 18, PALETTE.text, 'center');
-    text('light the lamp before the cargo ship comes tonight.', 640, 246, 18, PALETTE.text, 'center');
-    text('9 hotspots  •  3 story puzzles  •  1 remembering NPC', 640, 282, 16, PALETTE.muted, 'center', true);
-    text('2 tools  •  3 endings  •  the tide clock rules them all', 640, 304, 16, PALETTE.muted, 'center', true);
-    text('— CLICK TO BEGIN —', 640, 322, 20, PALETTE.accent, 'center', true);
+    pill(390, 56, 500, 200, 'rgba(255,253,245,0.97)', PALETTE.hudBorder);
+    text('TIDEKEEPER', 640, 100, 40, PALETTE.text, 'center', true);
+    text('Relight the Lighthouse', 640, 126, 20, PALETTE.accent, 'center', true);
+    text('Click to walk, click a hotspot to use it —', 640, 152, 16, PALETTE.text, 'center');
+    text('light the lamp before the cargo ship comes tonight.', 640, 172, 16, PALETTE.text, 'center');
+    text('9 hotspots  •  3 story puzzles  •  1 remembering NPC', 640, 194, 14, PALETTE.muted, 'center', true);
+    text('2 tools  •  3 endings  •  the tide clock rules them all', 640, 212, 14, PALETTE.muted, 'center', true);
+    text('— CLICK TO BEGIN —', 640, 238, 18, PALETTE.accent, 'center', true);
   }
+
+  // The three endings the game can reach: the one just found is ticked, the other
+  // two stay named but locked — so one end screenshot proves all three exist.
+  const ENDINGS_LEDGER = [
+    { name: 'ON TIME', note: 'the ship came safely home' },
+    { name: 'LATE BUT SAFE', note: 'the ship waited, then came in' },
+    { name: 'THE TIDE TOOK THE PIER', note: 'the flood swamped the pier' },
+  ];
 
   function drawEnd(state) {
     const e = state.ending;
     context.fillStyle = 'rgba(29,53,87,0.30)';
     context.fillRect(0, 46, FIELD.width, 510);
-    pill(240, 130, 800, 330, 'rgba(255,253,245,0.97)', PALETTE.hudBorder);
+    pill(240, 104, 800, 400, 'rgba(255,253,245,0.97)', PALETTE.hudBorder);
     if (e) {
-      text(e.name === 'THE TIDE TOOK THE PIER' ? 'THE TIDE TOOK THE PIER' : 'THE LIGHT IS LIT', 640, 200, 44, e.name === 'THE TIDE TOOK THE PIER' ? PALETTE.warn : PALETTE.ok, 'center', true);
-      text(`Ending: ${e.name}`, 640, 244, 24, PALETTE.text, 'center', true);
-      const lines = wrap(e.cause, 720, 19);
-      lines.forEach((ln, i) => text(ln, 640, 282 + i * 26, 19, PALETTE.text, 'center'));
-      text(`SCORE ${e.score}`, 640, 282 + lines.length * 26 + 18, 34, PALETTE.accent, 'center', true);
+      text(e.name === 'THE TIDE TOOK THE PIER' ? 'THE TIDE TOOK THE PIER' : 'THE LIGHT IS LIT', 640, 168, 40, e.name === 'THE TIDE TOOK THE PIER' ? PALETTE.warn : PALETTE.ok, 'center', true);
+      text(`Ending: ${e.name}`, 640, 206, 22, PALETTE.text, 'center', true);
+      const lines = wrap(e.cause, 720, 18);
+      lines.forEach((ln, i) => text(ln, 640, 238 + i * 24, 18, PALETTE.text, 'center'));
+      const scoreY = 238 + lines.length * 24 + 16;
+      text(`SCORE ${e.score}`, 640, scoreY, 30, PALETTE.accent, 'center', true);
+      const dividerY = scoreY + 18;
+      context.fillStyle = PALETTE.hudBorder;
+      context.fillRect(340, dividerY, 600, 2);
+      const headerY = dividerY + 26;
+      text(`ENDINGS — ${e ? 1 : 0} OF 3`, 640, headerY, 14, PALETTE.muted, 'center', true);
+      ENDINGS_LEDGER.forEach((row, i) => {
+        const y = headerY + 26 + i * 22;
+        if (e.name === row.name) text(`✓ ${i + 1} · ${row.name} — ${row.note}`, 640, y, 16, PALETTE.ok, 'center', true);
+        else text(`${i + 1} · ${row.name} — locked`, 640, y, 16, PALETTE.muted, 'center');
+      });
+      text('PRESS R TO PLAY AGAIN', 640, headerY + 102, 20, PALETTE.accent, 'center', true);
     } else {
-      text('THE LIGHT IS LIT', 640, 200, 44, PALETTE.ok, 'center', true);
+      text('THE LIGHT IS LIT', 640, 168, 40, PALETTE.ok, 'center', true);
+      text('PRESS R TO PLAY AGAIN', 640, 432, 22, PALETTE.accent, 'center', true);
     }
-    text('PRESS R TO PLAY AGAIN', 640, 432, 22, PALETTE.accent, 'center', true);
   }
 
   function drawPaused() {

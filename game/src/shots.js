@@ -14,11 +14,9 @@ export function stageShot(name, world) {
   const s = world.state;
   world.reset();
   if (name === 'start') {
-    // Cover: the full chain staged, then back on the pier under the title card —
-    // scene + Mara + labelled hotspots + a dialogue line + a full inventory strip.
-    world.doAction(hotspot('chest'), 'Use');
-    world.doAction(hotspot('boat'), 'Talk');
-    world.doAction(hotspot('shed'), 'Use');
+    // Cover: an honest fresh start — puzzle 0/3, tide 0, score 0, empty inventory
+    // slots, the opening line. Nothing staged ahead: the title card sits high so
+    // Mara, Bram and every hotspot label stay visible below it.
     s.mara.x = 420; s.mara.y = 512; s.mara.targetX = 420; s.mara.targetY = 512;
     s.mara.walking = false;
     world.say('Mara', 'The light is out, and the cargo ship comes tonight.');
@@ -28,11 +26,12 @@ export function stageShot(name, world) {
   if (name === 'play') {
     // Mid-game: lure returned, shed open, oil + wick in hand, Mara walking to the
     // tower while Bram remembers the deed. Tide at mark 2 — one mark to go.
+    // Mara at x 740 so the "On my way!" bubble clears the Notice Board label.
     world.doAction(hotspot('chest'), 'Use');
     world.doAction(hotspot('boat'), 'Talk');
     world.doAction(hotspot('shed'), 'Use');
     world.say('Old Bram', 'You brought my lure back — the key is yours, Mara.');
-    s.mara.x = 820; s.mara.y = 512; s.mara.targetX = 1000; s.mara.targetY = 512;
+    s.mara.x = 740; s.mara.y = 512; s.mara.targetX = 1000; s.mara.targetY = 512;
     s.mara.walking = true; s.mara.bob = 1.2;
     s.bubble = 'On my way!'; s.bubbleT = 1.2;
     s.screen = 'play';
@@ -40,6 +39,10 @@ export function stageShot(name, world) {
   }
   if (name === 'puzzle') {
     // The puzzle answered: wick fitted, oil poured, the lamp waiting on the tide.
+    // The dialogue box shows Bram remembering the returned lure; Mara's bubble
+    // carries the "wick is ready" moment; both inventory slots now read IN THE
+    // LAMP, so the shot shows what was just used. Mara stands right of the tower
+    // so the bubble clears the Tower Stairs label.
     world.doAction(hotspot('chest'), 'Use');
     world.doAction(hotspot('boat'), 'Talk');
     world.doAction(hotspot('shed'), 'Use');
@@ -47,9 +50,10 @@ export function stageShot(name, world) {
     world.doAction(hotspot('lamp'), 'Use'); // fits the wick
     s.selectedItem = 'oil';
     world.doAction(hotspot('lamp'), 'Use'); // pours the oil
-    world.say('Mara', 'The wick is ready. Turn the tide clock to the third mark, then light it.');
-    s.mara.x = 1080; s.mara.y = 512; s.mara.targetX = 1080; s.mara.targetY = 512;
+    world.say('Old Bram', 'You brought my lure back — the key is yours, Mara.');
+    s.mara.x = 1180; s.mara.y = 512; s.mara.targetX = 1180; s.mara.targetY = 512;
     s.mara.walking = false;
+    s.bubble = 'The wick is ready!'; s.bubbleT = 1.2;
     s.screen = 'play';
     return { screen: SCREEN_PLAY };
   }
